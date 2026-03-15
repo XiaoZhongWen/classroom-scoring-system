@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "我的课堂评分",
+  "usingComponents": {
+    "ec-canvas": "echarts-for-weixin"
+  }
+}

@@ -1,0 +1,153 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  role         String
+  username     String   @unique
+  name         String
+  studentNo    String?  @map("student_no")
+  phone        String?
+  passwordHash String?  @map("password_hash")
+  wxOpenid     String?  @unique @map("wx_openid")
+  wxUnionid    String?  @map("wx_unionid")
+  status       Int      @default(1)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  classesOwned        Class[]        @relation("ClassTeacher")
+  classMemberships    ClassStudent[] @relation("ClassStudentUser")
+  createdLessons      Lesson[]       @relation("LessonCreator")
+  createdScoreRecords ScoreRecord[]  @relation("ScoreRecordCreator")
+  studentScoreRecords ScoreRecord[]  @relation("ScoreRecordStudent")
+  scoreOps            ScoreRecordOp[]
+
+  @@index([role], map: "idx_users_role")
+  @@map("users")
+}
+
+model Course {
+  id          Int      @id @default(autoincrement())
+  name        String
+  code        String   @unique
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  classes Class[]
+
+  @@map("courses")
+}
+
+model Class {
+  id        Int      @id @default(autoincrement())
+  name      String
+  grade     String
+  teacherId Int      @map("teacher_id")
+  courseId  Int      @map("course_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  teacher      User           @relation("ClassTeacher", fields: [teacherId], references: [id])
+  course       Course         @relation(fields: [courseId], references: [id])
+  students     ClassStudent[]
+  lessons      Lesson[]
+  scoreRecords ScoreRecord[]
+
+  @@map("classes")
+}
+
+model ClassStudent {
+  id        Int      @id @default(autoincrement())
+  classId   Int      @map("class_id")
+  studentId Int      @map("student_id")
+  seatNo    Int?     @map("seat_no")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  class   Class @relation(fields: [classId], references: [id])
+  student User  @relation("ClassStudentUser", fields: [studentId], references: [id])
+
+  @@unique([classId, studentId], map: "uk_class_student")
+  @@map("class_students")
+}
+
+model Lesson {
+  id         Int      @id @default(autoincrement())
+  classId    Int      @map("class_id")
+  title      String
+  lessonDate DateTime @map("lesson_date")
+  periodNo   Int      @map("period_no")
+  status     String   @default("draft")
+  createdBy  Int      @map("created_by")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  class        Class         @relation(fields: [classId], references: [id])
+  creator      User          @relation("LessonCreator", fields: [createdBy], references: [id])
+  scoreRecords ScoreRecord[]
+
+  @@index([classId, lessonDate], map: "idx_lessons_class_date")
+  @@map("lessons")
+}
+
+model ScoreItem {
+  id           Int      @id @default(autoincrement())
+  code         String   @unique
+  name         String
+  defaultScore Int      @map("default_score")
+  itemType     String   @map("type")
+  enabled      Int      @default(1)
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  scoreRecords ScoreRecord[]
+
+  @@map("score_items")
+}
+
+model ScoreRecord {
+  id          Int      @id @default(autoincrement())
+  classId     Int      @map("class_id")
+  lessonId    Int      @map("lesson_id")
+  studentId   Int      @map("student_id")
+  scoreItemId Int      @map("score_item_id")
+  score       Int
+  quantity    Int      @default(1)
+  source      String   @default("manual")
+  remark      String?
+  createdBy   Int      @map("created_by")
+  isDeleted   Int      @default(0) @map("is_deleted")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  class      Class           @relation(fields: [classId], references: [id])
+  lesson     Lesson          @relation(fields: [lessonId], references: [id])
+  student    User            @relation("ScoreRecordStudent", fields: [studentId], references: [id])
+  scoreItem  ScoreItem       @relation(fields: [scoreItemId], references: [id])
+  creator    User            @relation("ScoreRecordCreator", fields: [createdBy], references: [id])
+  operations ScoreRecordOp[]
+
+  @@index([lessonId, studentId], map: "idx_score_records_lesson_student")
+  @@index([classId, studentId], map: "idx_score_records_class_student")
+  @@index([createdAt], map: "idx_score_records_created_at")
+  @@map("score_records")
+}
+
+model ScoreRecordOp {
+  id            Int      @id @default(autoincrement())
+  scoreRecordId Int      @map("score_record_id")
+  opType        String   @map("op_type")
+  beforeJson    String?  @map("before_json")
+  afterJson     String?  @map("after_json")
+  opBy          Int      @map("op_by")
+  opAt          DateTime @default(now()) @map("op_at")
+
+  scoreRecord ScoreRecord @relation(fields: [scoreRecordId], references: [id])
+  operator    User        @relation(fields: [opBy], references: [id])
+
+  @@index([scoreRecordId], map: "idx_score_record_ops_record")
+  @@map("score_record_ops")
+}

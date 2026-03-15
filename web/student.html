@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>兮子教育课堂成长系统 | 学生档案</title>
+    <link rel="icon" type="image/png" href="./Logo.png" />
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+    <link rel="stylesheet" href="./app.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <nav class="nav">
+        <a class="brand-link" href="./student.html">
+          <img class="brand-mark" src="./Logo.png" alt="兮子教育 Logo" />
+          <div class="brand-copy">
+            <div class="brand-name">兮子教育</div>
+            <div class="brand-tagline">课堂成长系统</div>
+          </div>
+        </a>
+        <div class="nav-links">
+          <span class="pill">学员档案</span>
+          <a class="nav-link" href="./student-login.html">返回登录</a>
+          <button class="btn btn-ghost" id="logoutButton" type="button">安全退出</button>
+        </div>
+      </nav>
+
+      <section class="hero">
+        <span class="eyebrow">兮子教育 · 学生档案</span>
+        <h2>清楚看到自己在不同班级、不同课次中的表现变化，让成长轨迹一目了然。</h2>
+        <p class="hero-identity" id="heroMeta">学员信息加载中...</p>
+      </section>
+
+      <section class="panel panel-pad section-stack" style="margin-top: 18px;">
+        <div class="toolbar">
+          <div>
+            <div class="panel-title">班级与课次选择</div>
+          </div>
+          <span class="pill" id="selectionState">未选择班级</span>
+        </div>
+
+        <div class="teacher-select-grid">
+          <div class="field">
+            <label>班级</label>
+            <select class="select teacher-select" id="classSelect">
+              <option value="">请选择班级</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>课次</label>
+            <select class="select teacher-select" id="lessonSelect" disabled>
+              <option value="">请先选择班级</option>
+            </select>
+          </div>
+          <div class="field teacher-entry-field">
+            <label>进入当前课次</label>
+            <button class="btn btn-primary teacher-entry-btn" id="enterLessonButton" type="button" disabled>查看本节课详情</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="grid grid-3" style="margin-top: 18px;">
+        <article class="panel stat-card">
+          <div class="stat-label">当前班级</div>
+          <div class="stat-value" id="className">未选择</div>
+          <div class="stat-note" id="classMeta">请选择班级</div>
+        </article>
+        <article class="panel stat-card">
+          <div class="stat-label">我的总分</div>
+          <div class="stat-value" id="totalScore">0</div>
+          <div class="stat-note">当前班级截止目前的累计得分</div>
+        </article>
+        <article class="panel stat-card">
+          <div class="stat-label">我的排名</div>
+          <div class="stat-value" id="rankValue">-</div>
+          <div class="stat-note" id="actionHint">进入课次详情后，可查看本节课的具体构成</div>
+        </article>
+      </section>
+
+      <section class="panel chart-card" style="margin-top: 18px;">
+        <div class="chart-head">
+          <div>
+            <div class="chart-title">班级总体评分</div>
+            <div class="chart-subtitle" id="chartSubtitle">选择班级后，这里展示班级总体评分柱状图，你的柱子会高亮。</div>
+          </div>
+          <button class="btn btn-secondary" id="refreshButton" type="button">同步最新数据</button>
+        </div>
+        <div class="chart chart-tall" id="overallRankingChart"></div>
+      </section>
+    </main>
+
+    <script src="./app.js"></script>
+    <script>
+      const session = window.ScorerApp.requireAuth('student', './student-login.html');
+      const chart = echarts.init(document.getElementById('overallRankingChart'));
+      const state = {
+        classes: [],
+        lessons: [],
+        currentClassId: null,
+        currentLessonId: null,
+      };
+
+      document.getElementById('heroMeta').textContent = `学员：${session.user.name}`;
+
+      function currentClass() {
+        return state.classes.find((item) => item.id === state.currentClassId) || null;
+      }
+
+      function currentLesson() {
+        return state.lessons.find((item) => item.id === state.currentLessonId) || null;
+      }
+
+      function renderHeader(rank, totalScore) {
+        const classInfo = currentClass();
+        const lesson = currentLesson();
+        document.getElementById('className').textContent = classInfo ? classInfo.name : '未选择';
+        document.getElementById('classMeta').textContent = classInfo
+          ? `${classInfo.grade} · ${classInfo.courseName} · 任课老师 ${classInfo.teacherName}`
+          : '请选择班级';
+        document.getElementById('totalScore').textContent = String(totalScore || 0);
+        document.getElementById('rankValue').textContent = rank ? `#${rank}` : '-';
+        document.getElementById('selectionState').textContent = classInfo
+          ? lesson
+            ? `${classInfo.name} · ${lesson.title}`
+            : `${classInfo.name} · 未选择课次`
+          : '未选择班级';
+      }
+
+      function renderClassSelect() {
+        const select = document.getElementById('classSelect');
+        select.innerHTML = `
+          <option value="">请选择班级</option>
+          ${state.classes.map((item) => `<option value="${item.id}" ${item.id === state.currentClassId ? 'selected' : ''}>${item.name} · ${item.courseName}</option>`).join('')}
+        `;
+      }
+
+      function renderLessonSelect() {
+        const select = document.getElementById('lessonSelect');
+        if (!state.currentClassId) {
+          select.disabled = true;
+          select.innerHTML = '<option value="">请先选择班级</option>';
+          return;
+        }
+
+        select.disabled = false;
+        select.innerHTML = `
+          <option value="">请选择课次</option>
+          ${state.lessons.map((lesson) => `<option value="${lesson.id}" ${lesson.id === state.currentLessonId ? 'selected' : ''}>${lesson.title} · ${lesson.status}</option>`).join('')}
+        `;
+      }
+
+      function renderEnterButton() {
+        document.getElementById('enterLessonButton').disabled = !currentLesson();
+      }
+
+      function renderChart(ranking) {
+        const names = ranking.xAxis || [];
+        const series = ranking.series || [];
+        const myIndex = (ranking.studentIds || []).indexOf(session.user.id);
+        const myRank = myIndex >= 0 ? myIndex + 1 : 0;
+        const myScore = myIndex >= 0 ? series[myIndex] : 0;
+        renderHeader(myRank, myScore);
+        document.getElementById('chartSubtitle').textContent = state.currentClassId
+          ? '这里展示班级总体评分柱状图，你的柱子会高亮，0 分学生也会保留显示。'
+          : '选择班级后，这里展示班级总体评分柱状图，你的柱子会高亮。';
+
+        chart.setOption({
+          animationDuration: 320,
+          tooltip: { trigger: 'axis' },
+          grid: { left: 36, right: 24, top: 30, bottom: 88, containLabel: true },
+          xAxis: {
+            type: 'category',
+            data: names,
+            axisLabel: { interval: 0, rotate: 24, color: '#6f6258' },
+            axisLine: { lineStyle: { color: 'rgba(64,52,39,0.18)' } },
+          },
+          yAxis: {
+            type: 'value',
+            minInterval: 1,
+            axisLabel: { color: '#6f6258' },
+            splitLine: { lineStyle: { color: 'rgba(64,52,39,0.08)' } },
+          },
+          series: [
+            {
+              type: 'bar',
+              data: series.map((value, index) => ({
+                value,
+                itemStyle: {
+                  color: (ranking.studentIds || [])[index] === session.user.id ? '#1f7a79' : '#cb5e38',
+                  borderRadius: [12, 12, 0, 0],
+                },
+              })),
+              barWidth: 38,
+            },
+          ],
+        });
+      }
+
+      async function loadClasses() {
+        state.classes = await window.ScorerApp.api('/classes');
+        renderClassSelect();
+      }
+
+      async function loadLessons(classId) {
+        state.lessons = await window.ScorerApp.api(`/classes/${classId}/lessons`);
+        state.currentLessonId = null;
+        renderLessonSelect();
+        renderEnterButton();
+        renderHeader(0, 0);
+      }
+
+      async function loadOverallRanking() {
+        if (!state.currentClassId) {
+          renderChart({ xAxis: [], series: [], studentIds: [] });
+          return;
+        }
+        const ranking = await window.ScorerApp.api(`/stats/class/${state.currentClassId}/overall-ranking`);
+        renderChart(ranking);
+      }
+
+      document.getElementById('classSelect').onchange = async (event) => {
+        state.currentClassId = Number(event.target.value) || null;
+        state.currentLessonId = null;
+        state.lessons = [];
+        renderLessonSelect();
+        renderEnterButton();
+        renderHeader(0, 0);
+        if (!state.currentClassId) {
+          renderChart({ xAxis: [], series: [], studentIds: [] });
+          return;
+        }
+        await Promise.all([loadLessons(state.currentClassId), loadOverallRanking()]);
+      };
+
+      document.getElementById('lessonSelect').onchange = (event) => {
+        state.currentLessonId = Number(event.target.value) || null;
+        renderEnterButton();
+        renderHeader(
+          document.getElementById('rankValue').textContent.startsWith('#')
+            ? Number(document.getElementById('rankValue').textContent.slice(1))
+            : 0,
+          Number(document.getElementById('totalScore').textContent || 0),
+        );
+      };
+
+      document.getElementById('enterLessonButton').onclick = () => {
+        if (!state.currentClassId || !state.currentLessonId) {
+          window.ScorerApp.showToast('请先完成班级和课次选择');
+          return;
+        }
+        window.location.href = `./student-lesson.html?classId=${state.currentClassId}&lessonId=${state.currentLessonId}`;
+      };
+
+      document.getElementById('refreshButton').onclick = async () => {
+        if (!state.currentClassId) {
+          window.ScorerApp.showToast('请先选择一个班级');
+          return;
+        }
+        await Promise.all([loadLessons(state.currentClassId), loadOverallRanking()]);
+        window.ScorerApp.showToast('最新数据已同步');
+      };
+
+      document.getElementById('logoutButton').onclick = () => {
+        window.ScorerApp.clearSession();
+        window.location.href = './student-login.html';
+      };
+
+      window.addEventListener('resize', () => chart.resize());
+
+      renderHeader(0, 0);
+      renderLessonSelect();
+      renderEnterButton();
+      renderChart({ xAxis: [], series: [], studentIds: [] });
+
+      loadClasses().catch((error) => {
+        window.ScorerApp.showToast(error.message || '学生档案暂时无法加载');
+      });
+    </script>
+  </body>
+</html>

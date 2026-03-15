@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>兮子教育课堂成长系统 | 课次评分</title>
+    <link rel="icon" type="image/png" href="./Logo.png" />
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+    <link rel="stylesheet" href="./app.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <nav class="nav">
+        <a class="brand-link" href="./index.html">
+          <img class="brand-mark" src="./Logo.png" alt="兮子教育 Logo" />
+          <div class="brand-copy">
+            <div class="brand-name">兮子教育</div>
+            <div class="brand-tagline">课堂成长系统</div>
+          </div>
+        </a>
+        <div class="nav-links">
+          <a class="nav-link active" href="./teacher.html">教师中心</a>
+          <a class="nav-link" href="./student.html">学生档案</a>
+          <a class="nav-link" href="./admin.html">系统管理</a>
+        </div>
+        <div class="nav-links">
+          <a class="nav-link" href="./teacher.html">返回班级总览</a>
+          <button class="btn btn-ghost" id="logoutButton" type="button">安全退出</button>
+        </div>
+      </nav>
+
+      <section class="hero">
+        <span class="eyebrow">兮子教育 · 课次评分</span>
+        <h2>聚焦这一节课的课堂表现，快速完成记录、查看排名，并及时回看学生表现。</h2>
+        <p id="heroMeta">正在加载课次信息...</p>
+      </section>
+
+      <section class="grid grid-3" style="margin-top: 18px;">
+        <article class="panel stat-card">
+          <div class="stat-label">班级 / 课程</div>
+          <div class="stat-value" id="className">-</div>
+          <div class="stat-note" id="classMeta">正在加载</div>
+        </article>
+        <article class="panel stat-card">
+          <div class="stat-label">当前课次</div>
+          <div class="stat-value" id="lessonName">-</div>
+          <div class="stat-note" id="lessonMeta">正在加载</div>
+        </article>
+        <article class="panel stat-card">
+          <div class="stat-label">操作状态</div>
+          <div class="stat-value" id="actionState">等待开始</div>
+          <div class="stat-note" id="actionHint">完成评分后，本页图表与记录会立即同步</div>
+        </article>
+      </section>
+
+      <section class="panel chart-card" style="margin-top: 18px;">
+        <div class="chart-head">
+          <div>
+            <div class="chart-title">本次课次评分情况</div>
+            <div class="chart-subtitle" id="lessonChartSubtitle">当前课次的排名柱状图，0 分学生同样保留显示。</div>
+          </div>
+          <div class="chips" id="filterChips"></div>
+        </div>
+        <div class="chart chart-tall" id="lessonRankingChart"></div>
+      </section>
+
+      <section class="panel panel-pad section-stack" style="margin-top: 18px;">
+        <div>
+          <div class="panel-title">学生快捷评分</div>
+          <p class="muted">这里用于记录本节课的课堂表现。只有进行中的课次可以直接评分。</p>
+        </div>
+        <div class="student-list" id="studentList"></div>
+      </section>
+
+      <section class="panel panel-pad section-stack" style="margin-top: 18px;">
+        <div>
+          <div class="panel-title">当前课次记录</div>
+          <p class="muted">这里汇总本节课已经记录的评价内容。撤回后，图表和记录会同步更新。</p>
+        </div>
+        <div class="inline-feedback" id="recordFeedback" style="display: none;"></div>
+        <div class="data-list" id="lessonRecords"></div>
+      </section>
+    </main>
+
+    <script src="./app.js"></script>
+    <script>
+      const scoreItems = [
+        { code: 'active_answer', label: '积极回答', score: 10, tone: '' },
+        { code: 'classwork_correct', label: '练习正确', score: 20, tone: 'teal' },
+        { code: 'homework_correct', label: '作业正确', score: 20, tone: 'gold' },
+        { code: 'homework_completion', label: '完成度', score: 10, tone: '' },
+      ];
+      const filterOptions = [{ label: '总分', code: '' }, ...scoreItems.map((item) => ({ label: item.label, code: item.code }))];
+      const session = window.ScorerApp.requireAuth('teacher');
+      const params = new URLSearchParams(window.location.search);
+      const classId = Number(params.get('classId'));
+      const lessonId = Number(params.get('lessonId'));
+      const chart = echarts.init(document.getElementById('lessonRankingChart'));
+      const state = {
+        classInfo: null,
+        lesson: null,
+        students: [],
+        records: [],
+        currentFilter: '',
+        pendingStudentId: null,
+        recordFeedback: '',
+        currentRanking: { xAxis: [], series: [], studentIds: [] },
+      };
+
+      document.getElementById('heroMeta').textContent = `教师：${session.user.name} · 当前正在处理本节课的课堂评价`;
+
+      function setActionState(title, hint) {
+        document.getElementById('actionState').textContent = title;
+        document.getElementById('actionHint').textContent = hint;
+      }
+
+      function renderHeader() {
+        document.getElementById('className').textContent = state.classInfo ? state.classInfo.name : '-';
+        document.getElementById('classMeta').textContent = state.classInfo
+          ? `${state.classInfo.grade} · ${state.classInfo.courseName} · 授课老师 ${state.classInfo.teacherName}`
+          : '未找到班级';
+        document.getElementById('lessonName').textContent = state.lesson ? state.lesson.title : '-';
+        document.getElementById('lessonMeta').textContent = state.lesson
+          ? `${String(state.lesson.lessonDate).slice(0, 10)} · 第 ${state.lesson.periodNo} 节 · ${state.lesson.status}`
+          : '未找到课次';
+      }
+
+      function renderFilterChips() {
+        const wrap = document.getElementById('filterChips');
+        wrap.innerHTML = filterOptions
+          .map((item) => `<button class="chip ${item.code === state.currentFilter ? 'active' : ''}" data-code="${item.code}" type="button">${item.label}</button>`)
+          .join('');
+
+        wrap.querySelectorAll('.chip').forEach((button) => {
+          button.onclick = async () => {
+            state.currentFilter = button.dataset.code;
+            renderFilterChips();
+            await loadRanking();
+          };
+        });
+      }
+
+      function renderChart(ranking) {
+        state.currentRanking = ranking || { xAxis: [], series: [], studentIds: [] };
+        const filterLabel = filterOptions.find((item) => item.code === state.currentFilter)?.label || '总分';
+        document.getElementById('lessonChartSubtitle').textContent =
+          `当前查看：${filterLabel}。图表展示本节课全班得分情况，未得分的学生也会完整保留。`;
+
+        chart.setOption({
+          animationDuration: 320,
+          tooltip: { trigger: 'axis' },
+          grid: { left: 36, right: 24, top: 30, bottom: 88, containLabel: true },
+          xAxis: {
+            type: 'category',
+            data: ranking.xAxis || [],
+            axisLabel: { interval: 0, rotate: 24, color: '#6f6258' },
+            axisLine: { lineStyle: { color: 'rgba(64,52,39,0.18)' } },
+          },
+          yAxis: {
+            type: 'value',
+            minInterval: 1,
+            axisLabel: { color: '#6f6258' },
+            splitLine: { lineStyle: { color: 'rgba(64,52,39,0.08)' } },
+          },
+          series: [
+            {
+              type: 'bar',
+              data: ranking.series || [],
+              barWidth: 38,
+              itemStyle: { color: '#1f7a79', borderRadius: [12, 12, 0, 0] },
+            },
+          ],
+        });
+      }
+
+      function renderStudentList() {
+        const wrap = document.getElementById('studentList');
+        const canScore = state.lesson && state.lesson.status === 'ongoing';
+
+        if (!state.students.length) {
+          wrap.innerHTML = '<div class="empty-state">这个班级还没有学生。</div>';
+          return;
+        }
+
+        wrap.innerHTML = state.students
+          .map((student, index) => `
+            <article class="student-card">
+              <div class="student-main">
+                <div class="student-name">${index + 1}. ${student.name}</div>
+                <div class="student-meta">
+                  <span>总分：${student.totalScore}</span>
+                  <span>学号：${student.studentNo || student.id}</span>
+                  <span>${canScore ? '当前课次可打分' : '当前课次只读'}</span>
+                </div>
+              </div>
+              <div class="score-group">
+                ${scoreItems.map((item) => `
+                  <button
+                    class="btn-score"
+                    data-tone="${item.tone}"
+                    data-id="${student.id}"
+                    data-code="${item.code}"
+                    data-score="${item.score}"
+                    ${!canScore || state.pendingStudentId === student.id ? 'disabled' : ''}
+                    type="button"
+                  >
+                    ${state.pendingStudentId === student.id ? '处理中...' : `+${item.score} ${item.label}`}
+                  </button>
+                `).join('')}
+              </div>
+            </article>
+          `)
+          .join('');
+
+        wrap.querySelectorAll('.btn-score').forEach((button) => {
+          button.onclick = async () => {
+            await quickAdd(Number(button.dataset.id), button.dataset.code, Number(button.dataset.score));
+          };
+        });
+      }
+
+      function renderLessonRecords() {
+        const wrap = document.getElementById('lessonRecords');
+        const feedback = document.getElementById('recordFeedback');
+        feedback.textContent = state.recordFeedback;
+        feedback.style.display = state.recordFeedback ? 'block' : 'none';
+        if (!state.records.length) {
+          wrap.innerHTML = '<div class="empty-state">这节课还没有评分记录。</div>';
+          return;
+        }
+
+        wrap.innerHTML = state.records
+          .map((item) => `
+            <article class="data-row">
+              <div class="data-row-head">
+                <strong>${item.studentName}</strong>
+                <span class="pill">${item.scoreItemName} +${item.score}</span>
+              </div>
+              <small>${item.remark || '无备注'} · ${String(item.createdAt).replace('T', ' ').slice(0, 16)} · ${item.createdBy}</small>
+              <div class="inline-actions" style="margin-top: 12px;">
+                <button class="btn btn-secondary undo-record-btn" data-id="${item.id}" type="button">撤销这次评分</button>
+              </div>
+            </article>
+          `)
+          .join('');
+
+        wrap.querySelectorAll('.undo-record-btn').forEach((button) => {
+          button.onclick = async () => undoRecord(Number(button.dataset.id));
+        });
+      }
+
+      async function loadRanking() {
+        const query = state.currentFilter ? `?scoreItemCode=${state.currentFilter}` : '';
+        const ranking = await window.ScorerApp.api(`/stats/lesson/${lessonId}/ranking${query}`);
+        renderChart(ranking);
+      }
+
+      async function refreshAll(successTitle, successHint) {
+        const [studentsResponse, records] = await Promise.all([
+          window.ScorerApp.api(`/classes/${classId}/students`),
+          window.ScorerApp.api(`/scores/records?classId=${classId}&lessonId=${lessonId}&limit=30`),
+        ]);
+        state.students = studentsResponse.students || [];
+        state.records = records;
+        renderStudentList();
+        renderLessonRecords();
+        await loadRanking();
+        setActionState(successTitle, successHint);
+      }
+
+      async function quickAdd(studentId, scoreItemCode, score) {
+        if (!state.lesson || state.lesson.status !== 'ongoing') {
+          window.ScorerApp.showToast('只有进行中的课次才可以直接评分');
+          return;
+        }
+
+        state.pendingStudentId = studentId;
+        renderStudentList();
+        setActionState('提交中', '正在写入评分记录...');
+
+        try {
+          await window.ScorerApp.api('/scores/record', {
+            method: 'POST',
+            body: JSON.stringify({
+              classId,
+              lessonId,
+              studentId,
+              scoreItemCode,
+              score,
+              quantity: 1,
+              remark: 'Web 快捷打分',
+            }),
+          });
+          state.recordFeedback = '';
+          const label = scoreItems.find((item) => item.code === scoreItemCode)?.label || '加分';
+          await refreshAll('已成功', `刚刚已给学生记录“${label}”，页面已同步刷新`);
+          window.ScorerApp.showToast('评分已记录');
+        } catch (error) {
+          setActionState('记录异常', error.message || '这次评分暂时未能保存');
+          window.ScorerApp.showToast(error.message || '这次评分暂时未能保存');
+        } finally {
+          state.pendingStudentId = null;
+          renderStudentList();
+        }
+      }
+
+      async function undoRecord(recordId) {
+        const record = state.records.find((item) => item.id === recordId);
+        const label = record ? `${record.studentName} · ${record.scoreItemName} +${record.score}` : '这条评分记录';
+        const confirmed = window.confirm(`确认撤销“${label}”吗？`);
+        if (!confirmed) {
+          return;
+        }
+
+        try {
+          await window.ScorerApp.api(`/scores/record/${recordId}`, { method: 'DELETE' });
+          state.recordFeedback = `已撤销：${label}`;
+          await refreshAll('已撤回', '这条课堂记录已经撤回并同步更新');
+          window.ScorerApp.showToast('这条课堂记录已撤回');
+        } catch (error) {
+          setActionState('撤回异常', error.message || '这条记录暂时无法撤回');
+          window.ScorerApp.showToast(error.message || '这条记录暂时无法撤回');
+        }
+      }
+
+      async function loadBaseData() {
+        const [classes, lessons, studentsResponse, records] = await Promise.all([
+          window.ScorerApp.api('/classes'),
+          window.ScorerApp.api(`/classes/${classId}/lessons`),
+          window.ScorerApp.api(`/classes/${classId}/students`),
+          window.ScorerApp.api(`/scores/records?classId=${classId}&lessonId=${lessonId}&limit=30`),
+        ]);
+
+        state.classInfo = (classes || []).find((item) => item.id === classId) || null;
+        state.lesson = (lessons || []).find((item) => item.id === lessonId) || null;
+        state.students = studentsResponse.students || [];
+        state.records = records;
+
+        if (!state.classInfo || !state.lesson) {
+          throw new Error('班级或课次不存在，无法进入评分页');
+        }
+      }
+
+      document.getElementById('logoutButton').onclick = () => {
+        window.ScorerApp.clearSession();
+        window.location.href = './index.html';
+      };
+
+      window.addEventListener('resize', () => chart.resize());
+      chart.on('click', (params) => {
+        const studentId = state.currentRanking.studentIds?.[params.dataIndex];
+        if (!studentId) {
+          return;
+        }
+        window.location.href = `./teacher-student-lesson.html?classId=${classId}&lessonId=${lessonId}&studentId=${studentId}`;
+      });
+
+      renderFilterChips();
+      renderChart({ xAxis: [], series: [] });
+
+      if (!classId || !lessonId) {
+        setActionState('进入异常', '缺少班级或课次信息');
+        window.ScorerApp.showToast('缺少班级或课次信息');
+      } else {
+        loadBaseData()
+          .then(async () => {
+            renderHeader();
+            renderStudentList();
+            renderLessonRecords();
+            await loadRanking();
+            setActionState('准备完成', state.lesson.status === 'ongoing' ? '可以开始记录本节课的课堂表现' : '当前课次不是进行中状态，仅支持查看');
+          })
+          .catch((error) => {
+            setActionState('加载异常', error.message || '课次评分页暂时无法打开');
+            window.ScorerApp.showToast(error.message || '课次评分页暂时无法打开');
+          });
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,6 @@
+backend/node_modules
+backend/dist
+backend/.env
+miniapp/node_modules
+miniapp/miniprogram_npm
+.DS_Store

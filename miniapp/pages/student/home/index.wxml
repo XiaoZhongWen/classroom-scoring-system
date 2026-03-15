@@ -1,0 +1,18 @@
+<view class="page">
+  <view class="summary">
+    <view>本节课得分：{{lessonScore}}</view>
+    <view>总分：{{totalScore}}</view>
+    <view>班级排名：第 {{rank}} 名</view>
+  </view>
+
+  <view class="block-title">班级总分排名（柱状图）</view>
+  <ec-canvas id="rankChart" canvas-id="rank-chart" echarts="{{ echarts }}" ec="{{ rankEc }}"></ec-canvas>
+
+  <view class="block-title">本节得分构成（饼状图）</view>
+  <ec-canvas id="pieChart" canvas-id="pie-chart" echarts="{{ echarts }}" ec="{{ pieEc }}"></ec-canvas>
+
+  <view class="block-title">本节得分明细</view>
+  <block wx:for="{{breakdown}}" wx:key="name">
+    <view class="row">{{item.name}}：{{item.value}} 分</view>
+  </block>
+</view>

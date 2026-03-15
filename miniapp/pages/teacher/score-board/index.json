@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "教师快捷打分",
+  "usingComponents": {
+    "ec-canvas": "echarts-for-weixin"
+  }
+}

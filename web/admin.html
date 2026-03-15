@@ -1,0 +1,1088 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>兮子教育课堂成长系统 | 系统管理</title>
+    <link rel="icon" type="image/png" href="./Logo.png" />
+    <link rel="stylesheet" href="./app.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <nav class="nav">
+        <a class="brand-link" href="./index.html">
+          <img class="brand-mark" src="./Logo.png" alt="兮子教育 Logo" />
+          <div class="brand-copy">
+            <div class="brand-name">兮子教育</div>
+            <div class="brand-tagline">课堂成长系统</div>
+          </div>
+        </a>
+        <div class="nav-links">
+          <a class="nav-link" href="./teacher.html">教师中心</a>
+          <a class="nav-link" href="./student.html">学生档案</a>
+          <a class="nav-link active" href="./admin.html">系统管理</a>
+        </div>
+        <div class="nav-links">
+          <a class="nav-link" href="./index.html">返回登录</a>
+          <button class="btn btn-ghost" id="logoutButton" type="button">安全退出</button>
+        </div>
+      </nav>
+
+      <section class="hero">
+        <span class="eyebrow">兮子教育 · 系统管理</span>
+        <h2>把老师、学生、课程、班级和课次资料维护清楚，才能稳定支撑课堂评价的日常运行。</h2>
+        <p id="heroMeta">正在加载管理端数据...</p>
+      </section>
+
+      <section class="grid grid-3" style="margin-top: 18px;">
+        <article class="panel stat-card">
+          <div class="stat-label">启用教师</div>
+          <div class="stat-value" id="teacherCount">0</div>
+          <div class="stat-note">当前可使用账号登录，后续也可平滑接入微信登录</div>
+        </article>
+        <article class="panel stat-card">
+          <div class="stat-label">启用学生</div>
+          <div class="stat-value" id="studentCount">0</div>
+          <div class="stat-note">学生信息先统一建立，再按班级完成归属安排</div>
+        </article>
+        <article class="panel stat-card">
+          <div class="stat-label">课程 / 班级 / 课次</div>
+          <div class="stat-value" id="metaCount">0 / 0 / 0</div>
+          <div class="stat-note">先完成班级安排，再逐步补充对应的上课计划</div>
+        </article>
+      </section>
+
+      <section class="panel panel-pad" style="margin-top: 18px;">
+        <div class="toolbar">
+          <div>
+            <div class="panel-title">资料分类</div>
+            <p class="muted">按老师、学生、课程、班级和课次分别整理，新增信息在上方完成，已有内容在下方查看与调整。</p>
+          </div>
+          <div class="module-nav" id="moduleTabs">
+            <button class="module-tab active" data-module="teachers" type="button">老师</button>
+            <button class="module-tab" data-module="students" type="button">学生</button>
+            <button class="module-tab" data-module="courses" type="button">课程</button>
+            <button class="module-tab" data-module="classes" type="button">班级</button>
+            <button class="module-tab" data-module="lessons" type="button">课次</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="module-panel active" id="module-teachers" style="margin-top: 18px;">
+        <div class="module-shell">
+          <article class="panel panel-pad workspace-vertical" id="teacherFormCard">
+            <div class="section-head">
+              <div class="section-copy">
+                <div class="panel-title">老师资料录入</div>
+                <p class="muted">先建立老师信息，后续如需开通微信登录，可继续绑定到同一位老师名下。</p>
+              </div>
+              <div class="toolbar">
+                <div class="filter-bar">
+                  <button class="toggle-chip active" data-user-filter="teacher" data-status="all" type="button">全部</button>
+                  <button class="toggle-chip" data-user-filter="teacher" data-status="1" type="button">启用</button>
+                  <button class="toggle-chip" data-user-filter="teacher" data-status="0" type="button">停用</button>
+                </div>
+                <span class="pill" id="teacherMode">新增模式</span>
+              </div>
+            </div>
+            <form class="form-grid" id="teacherForm">
+              <input type="hidden" name="id" value="" />
+              <div class="field">
+                <label>用户名</label>
+                <input class="input" name="username" />
+              </div>
+              <div class="field">
+                <label>姓名</label>
+                <input class="input" name="name" />
+              </div>
+              <div class="field">
+                <label>手机号</label>
+                <input class="input" name="phone" />
+              </div>
+              <div class="field">
+                <label>密码</label>
+                <input class="input" name="password" value="123456" />
+              </div>
+              <div class="field full inline-actions">
+                <button class="btn btn-primary" type="submit">保存老师</button>
+                <button class="btn btn-secondary" type="button" data-reset-form="teacherForm">清空表单</button>
+              </div>
+            </form>
+          </article>
+
+          <article class="panel panel-pad table-card">
+            <div class="section-head">
+              <div class="section-copy">
+                <div class="panel-title">老师列表</div>
+                <p class="muted">老师名单可分批查看，新增或调整后会立即显示在列表中。</p>
+              </div>
+              <div class="pagination-bar">
+                <div class="pagination-meta" id="teacherPaginationMeta">第 1 页</div>
+                <div class="pagination-actions">
+                  <button class="btn btn-secondary" data-page-module="teachers" data-page-direction="prev" type="button">上一页</button>
+                  <button class="btn btn-secondary" data-page-module="teachers" data-page-direction="next" type="button">下一页</button>
+                </div>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>账号</th>
+                    <th>姓名</th>
+                    <th>状态</th>
+                    <th>联系方式</th>
+                    <th>微信</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody id="teacherTable"></tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="module-panel" id="module-students" style="margin-top: 18px;">
+        <div class="module-shell">
+          <article class="panel panel-pad workspace-vertical" id="studentFormCard">
+            <div class="section-head">
+              <div class="section-copy">
+                <div class="panel-title">学生资料录入</div>
+                <p class="muted">先建立学生档案，再通过班级编排决定学生属于哪些班级。</p>
+              </div>
+              <div class="toolbar">
+                <div class="filter-bar">
+                  <button class="toggle-chip active" data-user-filter="student" data-status="all" type="button">全部</button>
+                  <button class="toggle-chip" data-user-filter="student" data-status="1" type="button">启用</button>
+                  <button class="toggle-chip" data-user-filter="student" data-status="0" type="button">停用</button>
+                </div>
+                <span class="pill" id="studentMode">新增模式</span>
+              </div>
+            </div>
+            <form class="form-grid" id="studentForm">
+              <input type="hidden" name="id" value="" />
+              <div class="field">
+                <label>用户名</label>
+                <input class="input" name="username" />
+              </div>
+              <div class="field">
+                <label>姓名</label>
+                <input class="input" name="name" />
+              </div>
+              <div class="field">
+                <label>学号</label>
+                <input class="input" name="studentNo" />
+              </div>
+              <div class="field">
+                <label>手机号</label>
+                <input class="input" name="phone" />
+              </div>
+              <div class="field full">
+                <label>密码</label>
+                <input class="input" name="password" value="123456" />
+              </div>
+              <div class="field full inline-actions">
+                <button class="btn btn-primary" type="submit">保存学生</button>
+                <button class="btn btn-secondary" type="button" data-reset-form="studentForm">清空表单</button>
+              </div>
+            </form>
+          </article>
+
+          <article class="panel panel-pad table-card">
+            <div class="section-head">
+              <div class="section-copy">
+                <div class="panel-title">学生列表</div>
+                <p class="muted">学生名单按页展示，班级人数较多时也能保持清晰易看。</p>
+              </div>
+              <div class="pagination-bar">
+                <div class="pagination-meta" id="studentPaginationMeta">第 1 页</div>
+                <div class="pagination-actions">
+                  <button class="btn btn-secondary" data-page-module="students" data-page-direction="prev" type="button">上一页</button>
+                  <button class="btn btn-secondary" data-page-module="students" data-page-direction="next" type="button">下一页</button>
+                </div>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>账号</th>
+                    <th>学生信息</th>
+                    <th>状态</th>
+                    <th>联系方式</th>
+                    <th>微信</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody id="studentTable"></tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="module-panel" id="module-courses" style="margin-top: 18px;">
+        <div class="module-shell">
+          <article class="panel panel-pad workspace-vertical" id="courseFormCard">
+            <div class="section-head">
+              <div class="section-copy">
+                <div class="panel-title">课程资料录入</div>
+                <p class="muted">课程先单独建立，再在班级编排时进行关联选择。</p>
+              </div>
+              <span class="pill" id="courseMode">新增模式</span>
+            </div>
+            <form class="form-grid" id="courseForm">
+              <input type="hidden" name="id" value="" />
+              <div class="field">
+                <label>课程名</label>
+                <input class="input" name="name" />
+              </div>
+              <div class="field">
+                <label>课程编码</label>
+                <input class="input" name="code" />
+              </div>
+              <div class="field full">
+                <label>课程说明</label>
+                <input class="input" name="description" />
+              </div>
+              <div class="field full inline-actions">
+                <button class="btn btn-primary" type="submit">保存课程</button>
+                <button class="btn btn-secondary" type="button" data-reset-form="courseForm">清空表单</button>
+              </div>
+            </form>
+          </article>
+
+          <article class="panel panel-pad table-card">
+            <div class="section-head">
+              <div class="section-copy">
+                <div class="panel-title">课程列表</div>
+                <p class="muted">如果某门课程仍在班级中使用，系统会提示先完成调整，再进行删除。</p>
+              </div>
+              <div class="pagination-bar">
+                <div class="pagination-meta" id="coursePaginationMeta">第 1 页</div>
+                <div class="pagination-actions">
+                  <button class="btn btn-secondary" data-page-module="courses" data-page-direction="prev" type="button">上一页</button>
+                  <button class="btn btn-secondary" data-page-module="courses" data-page-direction="next" type="button">下一页</button>
+                </div>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>课程</th>
+                    <th>编码</th>
+                    <th>说明</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody id="courseTable"></tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="module-panel" id="module-classes" style="margin-top: 18px;">
+        <div class="module-shell">
+          <article class="panel panel-pad workspace-vertical" id="classFormCard">
+            <div class="section-head">
+              <div class="section-copy">
+                <div class="panel-title">班级资料录入</div>
+                <p class="muted">建立班级时，同时确认授课老师、课程和学生名单，这是日常教学安排的基础。</p>
+              </div>
+              <span class="pill" id="classMode">新增模式</span>
+            </div>
+            <form class="form-grid" id="classForm">
+              <input type="hidden" name="id" value="" />
+              <div class="field">
+                <label>班级名</label>
+                <input class="input" name="name" />
+              </div>
+              <div class="field">
+                <label>年级</label>
+                <input class="input" name="grade" />
+              </div>
+              <div class="field">
+                <label>授课老师</label>
+                <select class="select" name="teacherId" id="classTeacherSelect"></select>
+              </div>
+              <div class="field">
+                <label>课程</label>
+                <select class="select" name="courseId" id="classCourseSelect"></select>
+              </div>
+              <div class="field full">
+                <label>班级学生</label>
+                <div class="checklist" id="classStudentChecklist"></div>
+              </div>
+              <div class="field full inline-actions">
+                <button class="btn btn-primary" type="submit">保存班级</button>
+                <button class="btn btn-secondary" type="button" data-reset-form="classForm">清空表单</button>
+              </div>
+            </form>
+          </article>
+
+          <article class="panel panel-pad">
+            <div class="panel-title">当前绑定详情</div>
+            <div id="classDetail" class="detail-list" style="margin-top: 14px;">
+              <div class="empty-state">点击班级列表中的“编辑”后，这里会显示当前班级绑定的老师、课程和学生。</div>
+            </div>
+          </article>
+
+          <article class="panel panel-pad table-card">
+            <div class="section-head">
+              <div class="section-copy">
+                <div class="panel-title">班级列表</div>
+                <p class="muted">班级较多时仍可按页查看，关键信息留在列表中，完整班级关系显示在上方详情区。</p>
+              </div>
+              <div class="pagination-bar">
+                <div class="pagination-meta" id="classPaginationMeta">第 1 页</div>
+                <div class="pagination-actions">
+                  <button class="btn btn-secondary" data-page-module="classes" data-page-direction="prev" type="button">上一页</button>
+                  <button class="btn btn-secondary" data-page-module="classes" data-page-direction="next" type="button">下一页</button>
+                </div>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>班级</th>
+                    <th>授课老师</th>
+                    <th>课程</th>
+                    <th>班级学生</th>
+                    <th>课次数</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody id="classTable"></tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="module-panel" id="module-lessons" style="margin-top: 18px;">
+        <div class="module-shell">
+          <article class="panel panel-pad workspace-vertical" id="lessonFormCard">
+            <div class="section-head">
+              <div class="section-copy">
+                <div class="panel-title">课次安排录入</div>
+                <p class="muted">新增课次时先选择所属班级；如需调整，也可以修改日期、节次和课次状态。</p>
+              </div>
+              <span class="pill" id="lessonMode">新增模式</span>
+            </div>
+            <form class="form-grid" id="lessonForm">
+              <input type="hidden" name="id" value="" />
+              <div class="field">
+                <label>所属班级</label>
+                <select class="select" name="classId" id="lessonClassSelect"></select>
+              </div>
+              <div class="field">
+                <label>课次标题</label>
+                <input class="input" name="title" />
+              </div>
+              <div class="field">
+                <label>上课日期</label>
+                <input class="input" type="date" name="lessonDate" />
+              </div>
+              <div class="field">
+                <label>第几节</label>
+                <input class="input" name="periodNo" value="1" />
+              </div>
+              <div class="field full">
+                <label>状态</label>
+                <select class="select" name="status">
+                  <option value="draft">draft</option>
+                  <option value="ongoing">ongoing</option>
+                  <option value="finished">finished</option>
+                </select>
+              </div>
+              <div class="field full inline-actions">
+                <button class="btn btn-primary" type="submit">保存课次</button>
+                <button class="btn btn-secondary" type="button" data-reset-form="lessonForm">清空表单</button>
+              </div>
+            </form>
+          </article>
+
+          <article class="panel panel-pad table-card">
+            <div class="section-head">
+              <div class="section-copy">
+                <div class="panel-title">课次列表</div>
+                <p class="muted">课次按最近安排优先显示，翻页查看时会保持当前分类不变。</p>
+              </div>
+              <div class="pagination-bar">
+                <div class="pagination-meta" id="lessonPaginationMeta">第 1 页</div>
+                <div class="pagination-actions">
+                  <button class="btn btn-secondary" data-page-module="lessons" data-page-direction="prev" type="button">上一页</button>
+                  <button class="btn btn-secondary" data-page-module="lessons" data-page-direction="next" type="button">下一页</button>
+                </div>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>标题</th>
+                    <th>班级 / 课程</th>
+                    <th>授课老师</th>
+                    <th>日期 / 节次</th>
+                    <th>状态</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody id="lessonTable"></tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <script src="./app.js"></script>
+    <script>
+      const session = window.ScorerApp.requireAuth('admin');
+      const PAGE_SIZE = 8;
+      const state = {
+        currentModule: 'teachers',
+        filters: {
+          teacher: 'all',
+          student: 'all',
+        },
+        options: {
+          teachers: [],
+          students: [],
+          courses: [],
+          classes: [],
+        },
+        lists: {
+          teachers: { items: [], total: 0, page: 1, pageSize: PAGE_SIZE, totalPages: 1 },
+          students: { items: [], total: 0, page: 1, pageSize: PAGE_SIZE, totalPages: 1 },
+          courses: { items: [], total: 0, page: 1, pageSize: PAGE_SIZE, totalPages: 1 },
+          classes: { items: [], total: 0, page: 1, pageSize: PAGE_SIZE, totalPages: 1 },
+          lessons: { items: [], total: 0, page: 1, pageSize: PAGE_SIZE, totalPages: 1 },
+        },
+      };
+      const paginationMetaIds = {
+        teachers: 'teacherPaginationMeta',
+        students: 'studentPaginationMeta',
+        courses: 'coursePaginationMeta',
+        classes: 'classPaginationMeta',
+        lessons: 'lessonPaginationMeta',
+      };
+
+      document.getElementById('heroMeta').textContent =
+        `管理员：${session.user.name} · 当前正在维护兮子教育课堂成长系统的基础资料与班级编排`;
+
+      function getForm(formId) {
+        return document.getElementById(formId);
+      }
+
+      function getField(formId, name) {
+        const form = getForm(formId);
+        return form ? form.querySelector(`[name="${name}"]`) : null;
+      }
+
+      function setMode(formId, text) {
+        const mode = document.getElementById(`${formId.replace('Form', 'Mode')}`);
+        if (mode) {
+          mode.textContent = text;
+        }
+      }
+
+      function switchModule(moduleName) {
+        state.currentModule = moduleName;
+        document.querySelectorAll('.module-tab').forEach((tab) => {
+          tab.classList.toggle('active', tab.dataset.module === moduleName);
+        });
+        document.querySelectorAll('.module-panel').forEach((panel) => {
+          panel.classList.toggle('active', panel.id === `module-${moduleName}`);
+        });
+      }
+
+      function scrollToFormCard(formId) {
+        const cardId = `${formId.replace('Form', 'FormCard')}`;
+        const card = document.getElementById(cardId);
+        if (card) {
+          card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+
+      function resetClassDetail() {
+        document.getElementById('classDetail').innerHTML =
+          '<div class="empty-state">点击班级列表中的“编辑”后，这里会显示当前班级绑定的老师、课程和学生。</div>';
+      }
+
+      function clearForm(formId) {
+        const form = getForm(formId);
+        if (!form) return;
+        form.reset();
+        const idField = getField(formId, 'id');
+        if (idField) {
+          idField.value = '';
+        }
+        if (formId === 'teacherForm') {
+          getField(formId, 'password').value = '123456';
+        }
+        if (formId === 'studentForm') {
+          getField(formId, 'password').value = '123456';
+        }
+        if (formId === 'lessonForm') {
+          getField(formId, 'status').value = 'draft';
+          getField(formId, 'periodNo').value = '1';
+        }
+        if (formId === 'classForm') {
+          renderStudentChecklist([]);
+          resetClassDetail();
+        }
+        setMode(formId, '新增模式');
+      }
+
+      function fillSelect(selectId, items, labelBuilder, emptyText) {
+        const select = document.getElementById(selectId);
+        if (!select) return;
+        if (!items.length) {
+          select.innerHTML = `<option value="">${emptyText || '暂无可选项'}</option>`;
+          return;
+        }
+        select.innerHTML = items
+          .map((item) => `<option value="${item.id}">${labelBuilder(item)}</option>`)
+          .join('');
+      }
+
+      function renderStudentChecklist(selectedIds) {
+        const wrap = document.getElementById('classStudentChecklist');
+        const items = state.options.students || [];
+        wrap.innerHTML = items.length
+          ? items
+              .map((student) => `
+                <label class="check-item">
+                  <input type="checkbox" value="${student.id}" ${selectedIds.includes(student.id) ? 'checked' : ''} />
+                  <span>${student.name} · ${student.studentNo || student.username}</span>
+                </label>
+              `)
+              .join('')
+          : '<div class="empty-state">请先录入可用学生。</div>';
+      }
+
+      function selectedStudentIds() {
+        return Array.from(
+          document.querySelectorAll('#classStudentChecklist input[type="checkbox"]:checked'),
+        ).map((input) => Number(input.value));
+      }
+
+      function populateClassDetail(item) {
+        document.getElementById('classDetail').innerHTML = `
+          <div class="detail-row"><span>班级名</span><strong>${item.name}</strong></div>
+          <div class="detail-row"><span>年级</span><strong>${item.grade}</strong></div>
+          <div class="detail-row"><span>授课老师</span><strong>${item.teacherName}</strong></div>
+          <div class="detail-row"><span>课程</span><strong>${item.courseName}</strong></div>
+          <div class="detail-row"><span>学生数</span><strong>${item.studentCount}</strong></div>
+          <div class="detail-row"><span>班级学生</span><strong>${(item.studentNames || []).join('、') || '暂无'}</strong></div>
+        `;
+      }
+
+      function renderSummary(summary) {
+        document.getElementById('teacherCount').textContent = String(summary.teacherCount || 0);
+        document.getElementById('studentCount').textContent = String(summary.studentCount || 0);
+        document.getElementById('metaCount').textContent =
+          `${summary.courseCount || 0} / ${summary.classCount || 0} / ${summary.lessonCount || 0}`;
+      }
+
+      function renderReferenceOptions() {
+        fillSelect(
+          'classTeacherSelect',
+          state.options.teachers,
+          (item) => `${item.name} · ${item.username}`,
+          '请先录入启用老师',
+        );
+        fillSelect(
+          'classCourseSelect',
+          state.options.courses,
+          (item) => `${item.name} · ${item.code}`,
+          '请先录入课程',
+        );
+        fillSelect(
+          'lessonClassSelect',
+          state.options.classes,
+          (item) => `${item.name} · ${item.courseName}`,
+          '请先录入班级',
+        );
+        renderStudentChecklist([]);
+      }
+
+      function renderUserFilterChips() {
+        document.querySelectorAll('[data-user-filter]').forEach((button) => {
+          const kind = button.dataset.userFilter;
+          const current = state.filters[kind];
+          button.classList.toggle('active', current === button.dataset.status);
+          button.onclick = async () => {
+            state.filters[kind] = button.dataset.status;
+            state.lists[kind === 'teacher' ? 'teachers' : 'students'].page = 1;
+            renderUserFilterChips();
+            await loadList(kind === 'teacher' ? 'teachers' : 'students');
+          };
+        });
+      }
+
+      function renderPagination(moduleName) {
+        const data = state.lists[moduleName];
+        const meta = document.getElementById(paginationMetaIds[moduleName]);
+        if (meta) {
+          meta.textContent = `第 ${data.page} / ${data.totalPages} 页 · 共 ${data.total} 条`;
+        }
+        document.querySelectorAll(`[data-page-module="${moduleName}"]`).forEach((button) => {
+          const isPrev = button.dataset.pageDirection === 'prev';
+          button.disabled = isPrev ? data.page <= 1 : data.page >= data.totalPages;
+        });
+      }
+
+      function renderTeachers() {
+        const rows = state.lists.teachers.items || [];
+        document.getElementById('teacherTable').innerHTML = rows.length
+          ? rows
+              .map((item) => `
+                <tr>
+                  <td>${item.username}</td>
+                  <td>${item.name}</td>
+                  <td>${item.status === 1 ? '启用' : '停用'}</td>
+                  <td>${item.phone || '-'}</td>
+                  <td>${item.wxBound ? '已绑定' : '未绑定'}</td>
+                  <td class="table-actions">
+                    <button class="mini-btn" data-edit-teacher="${item.id}" type="button">编辑</button>
+                    <button class="mini-btn danger" data-delete-teacher="${item.id}" type="button">${item.status === 1 ? '停用' : '删除'}</button>
+                  </td>
+                </tr>
+              `)
+              .join('')
+          : '<tr><td colspan="6" class="empty">暂无老师数据</td></tr>';
+        renderPagination('teachers');
+      }
+
+      function renderStudents() {
+        const rows = state.lists.students.items || [];
+        document.getElementById('studentTable').innerHTML = rows.length
+          ? rows
+              .map((item) => `
+                <tr>
+                  <td>${item.username}</td>
+                  <td>${item.name}<br /><small>${item.studentNo || '-'}</small></td>
+                  <td>${item.status === 1 ? '启用' : '停用'}</td>
+                  <td>${item.phone || '-'}</td>
+                  <td>${item.wxBound ? '已绑定' : '未绑定'}</td>
+                  <td class="table-actions">
+                    <button class="mini-btn" data-edit-student="${item.id}" type="button">编辑</button>
+                    <button class="mini-btn danger" data-delete-student="${item.id}" type="button">${item.status === 1 ? '停用' : '删除'}</button>
+                  </td>
+                </tr>
+              `)
+              .join('')
+          : '<tr><td colspan="6" class="empty">暂无学生数据</td></tr>';
+        renderPagination('students');
+      }
+
+      function renderCourses() {
+        const rows = state.lists.courses.items || [];
+        document.getElementById('courseTable').innerHTML = rows.length
+          ? rows
+              .map((item) => `
+                <tr>
+                  <td>${item.name}</td>
+                  <td>${item.code}</td>
+                  <td>${item.description || '-'}</td>
+                  <td class="table-actions">
+                    <button class="mini-btn" data-edit-course="${item.id}" type="button">编辑</button>
+                    <button class="mini-btn danger" data-delete-course="${item.id}" type="button">删除</button>
+                  </td>
+                </tr>
+              `)
+              .join('')
+          : '<tr><td colspan="4" class="empty">暂无课程数据</td></tr>';
+        renderPagination('courses');
+      }
+
+      function renderClasses() {
+        const rows = state.lists.classes.items || [];
+        document.getElementById('classTable').innerHTML = rows.length
+          ? rows
+              .map((item) => `
+                <tr>
+                  <td>${item.name}<br /><small>${item.grade}</small></td>
+                  <td>${item.teacherName}</td>
+                  <td>${item.courseName}</td>
+                  <td>${renderStudentPills(item.studentNames || [], item.studentCount)}</td>
+                  <td>${item.lessonCount} 节</td>
+                  <td class="table-actions">
+                    <button class="mini-btn" data-edit-class="${item.id}" type="button">编辑</button>
+                    <button class="mini-btn danger" data-delete-class="${item.id}" type="button">删除</button>
+                  </td>
+                </tr>
+              `)
+              .join('')
+          : '<tr><td colspan="6" class="empty">暂无班级数据</td></tr>';
+        renderPagination('classes');
+      }
+
+      function renderStudentPills(studentNames, studentCount) {
+        const maxVisible = 8;
+        const visibleNames = studentNames.slice(0, maxVisible);
+        const needSummary = studentNames.length > maxVisible;
+        return `
+          <div class="student-pill-list">
+            ${visibleNames.map((name) => `<span class="student-pill">${name}</span>`).join('')}
+            ${needSummary ? `<span class="student-pill more">等${studentCount}人</span>` : ''}
+          </div>
+        `;
+      }
+
+      function renderLessons() {
+        const rows = state.lists.lessons.items || [];
+        document.getElementById('lessonTable').innerHTML = rows.length
+          ? rows
+              .map((item) => `
+                <tr>
+                  <td>${item.title}</td>
+                  <td>${item.className}<br /><small>${item.courseName}</small></td>
+                  <td>${item.teacherName || '-'}</td>
+                  <td>${String(item.lessonDate).slice(0, 10)}<br /><small>第 ${item.periodNo} 节</small></td>
+                  <td>${item.status}</td>
+                  <td class="table-actions">
+                    <button class="mini-btn" data-edit-lesson="${item.id}" type="button">编辑</button>
+                    <button class="mini-btn danger" data-delete-lesson="${item.id}" type="button">删除</button>
+                  </td>
+                </tr>
+              `)
+              .join('')
+          : '<tr><td colspan="6" class="empty">暂无课次数据</td></tr>';
+        renderPagination('lessons');
+      }
+
+      function bindTableActions() {
+        document.querySelectorAll('[data-edit-teacher]').forEach((button) => {
+          button.onclick = () => {
+            const item = state.lists.teachers.items.find((row) => row.id === Number(button.dataset.editTeacher));
+            if (!item) return;
+            getField('teacherForm', 'id').value = String(item.id);
+            getField('teacherForm', 'username').value = item.username;
+            getField('teacherForm', 'name').value = item.name;
+            getField('teacherForm', 'phone').value = item.phone || '';
+            getField('teacherForm', 'password').value = '';
+            setMode('teacherForm', `编辑模式 · ${item.name}`);
+            switchModule('teachers');
+            scrollToFormCard('teacherForm');
+          };
+        });
+
+        document.querySelectorAll('[data-delete-teacher]').forEach((button) => {
+          button.onclick = async () => removeRecord(`/admin/teachers/${Number(button.dataset.deleteTeacher)}`, '老师状态已更新', 'teachers');
+        });
+
+        document.querySelectorAll('[data-edit-student]').forEach((button) => {
+          button.onclick = () => {
+            const item = state.lists.students.items.find((row) => row.id === Number(button.dataset.editStudent));
+            if (!item) return;
+            getField('studentForm', 'id').value = String(item.id);
+            getField('studentForm', 'username').value = item.username;
+            getField('studentForm', 'name').value = item.name;
+            getField('studentForm', 'studentNo').value = item.studentNo || '';
+            getField('studentForm', 'phone').value = item.phone || '';
+            getField('studentForm', 'password').value = '';
+            setMode('studentForm', `编辑模式 · ${item.name}`);
+            switchModule('students');
+            scrollToFormCard('studentForm');
+          };
+        });
+
+        document.querySelectorAll('[data-delete-student]').forEach((button) => {
+          button.onclick = async () => removeRecord(`/admin/students/${Number(button.dataset.deleteStudent)}`, '学生状态已更新', 'students');
+        });
+
+        document.querySelectorAll('[data-edit-course]').forEach((button) => {
+          button.onclick = () => {
+            const item = state.lists.courses.items.find((row) => row.id === Number(button.dataset.editCourse));
+            if (!item) return;
+            getField('courseForm', 'id').value = String(item.id);
+            getField('courseForm', 'name').value = item.name;
+            getField('courseForm', 'code').value = item.code;
+            getField('courseForm', 'description').value = item.description || '';
+            setMode('courseForm', `编辑模式 · ${item.name}`);
+            switchModule('courses');
+            scrollToFormCard('courseForm');
+          };
+        });
+
+        document.querySelectorAll('[data-delete-course]').forEach((button) => {
+          button.onclick = async () => removeRecord(`/admin/courses/${Number(button.dataset.deleteCourse)}`, '课程已删除', 'courses');
+        });
+
+        document.querySelectorAll('[data-edit-class]').forEach((button) => {
+          button.onclick = () => {
+            const item = state.lists.classes.items.find((row) => row.id === Number(button.dataset.editClass));
+            if (!item) return;
+            getField('classForm', 'id').value = String(item.id);
+            getField('classForm', 'name').value = item.name;
+            getField('classForm', 'grade').value = item.grade;
+            getField('classForm', 'teacherId').value = String(item.teacherId);
+            getField('classForm', 'courseId').value = String(item.courseId);
+            renderStudentChecklist(item.studentIds || []);
+            populateClassDetail(item);
+            setMode('classForm', `编辑模式 · ${item.name}`);
+            switchModule('classes');
+            scrollToFormCard('classForm');
+          };
+        });
+
+        document.querySelectorAll('[data-delete-class]').forEach((button) => {
+          button.onclick = async () => removeRecord(`/admin/classes/${Number(button.dataset.deleteClass)}`, '班级已删除', 'classes');
+        });
+
+        document.querySelectorAll('[data-edit-lesson]').forEach((button) => {
+          button.onclick = () => {
+            const item = state.lists.lessons.items.find((row) => row.id === Number(button.dataset.editLesson));
+            if (!item) return;
+            getField('lessonForm', 'id').value = String(item.id);
+            getField('lessonForm', 'classId').value = String(item.classId);
+            getField('lessonForm', 'title').value = item.title;
+            getField('lessonForm', 'lessonDate').value = String(item.lessonDate).slice(0, 10);
+            getField('lessonForm', 'periodNo').value = String(item.periodNo);
+            getField('lessonForm', 'status').value = item.status;
+            setMode('lessonForm', `编辑模式 · ${item.title}`);
+            switchModule('lessons');
+            scrollToFormCard('lessonForm');
+          };
+        });
+
+        document.querySelectorAll('[data-delete-lesson]').forEach((button) => {
+          button.onclick = async () => removeRecord(`/admin/lessons/${Number(button.dataset.deleteLesson)}`, '课次已删除', 'lessons');
+        });
+      }
+
+      async function loadReferenceData() {
+        const dashboard = await window.ScorerApp.api('/admin/dashboard');
+        state.options = dashboard.options || state.options;
+        renderSummary(dashboard.summary || {});
+        renderReferenceOptions();
+        renderUserFilterChips();
+      }
+
+      function buildListUrl(moduleName) {
+        const page = state.lists[moduleName].page;
+        const base = `/admin/${moduleName}?page=${page}&pageSize=${PAGE_SIZE}`;
+        if (moduleName === 'teachers') {
+          return `${base}&status=${state.filters.teacher}`;
+        }
+        if (moduleName === 'students') {
+          return `${base}&status=${state.filters.student}`;
+        }
+        return base;
+      }
+
+      async function loadList(moduleName) {
+        const result = await window.ScorerApp.api(buildListUrl(moduleName));
+        if (result.totalPages > 0 && result.page > result.totalPages) {
+          state.lists[moduleName].page = result.totalPages;
+          return loadList(moduleName);
+        }
+        state.lists[moduleName] = result;
+        if (moduleName === 'teachers') renderTeachers();
+        if (moduleName === 'students') renderStudents();
+        if (moduleName === 'courses') renderCourses();
+        if (moduleName === 'classes') renderClasses();
+        if (moduleName === 'lessons') renderLessons();
+        bindTableActions();
+      }
+
+      async function loadAllLists() {
+        await Promise.all(['teachers', 'students', 'courses', 'classes', 'lessons'].map((moduleName) => loadList(moduleName)));
+      }
+
+      async function refreshModule(moduleName, resetToFirstPage) {
+        if (resetToFirstPage) {
+          state.lists[moduleName].page = 1;
+        }
+        await loadReferenceData();
+        await loadList(moduleName);
+      }
+
+      async function submitForm(formId, submitter, successMessage, moduleName) {
+        const form = getForm(formId);
+        if (!form) return;
+        try {
+          await submitter(form);
+          clearForm(formId);
+          await refreshModule(moduleName, true);
+          window.ScorerApp.showToast(successMessage);
+        } catch (error) {
+          window.ScorerApp.showToast(error.message || '这次保存暂时未能完成');
+        }
+      }
+
+      async function removeRecord(url, successMessage, moduleName) {
+        try {
+          await window.ScorerApp.api(url, { method: 'DELETE' });
+          clearForm(
+            moduleName === 'teachers'
+              ? 'teacherForm'
+              : moduleName === 'students'
+                ? 'studentForm'
+                : moduleName === 'courses'
+                  ? 'courseForm'
+                  : moduleName === 'classes'
+                    ? 'classForm'
+                    : 'lessonForm',
+          );
+          await refreshModule(moduleName, false);
+          window.ScorerApp.showToast(successMessage);
+        } catch (error) {
+          window.ScorerApp.showToast(error.message || '这次操作暂时未能完成');
+        }
+      }
+
+      document.querySelectorAll('.module-tab').forEach((button) => {
+        button.onclick = () => switchModule(button.dataset.module);
+      });
+
+      document.querySelectorAll('[data-reset-form]').forEach((button) => {
+        button.onclick = () => clearForm(button.dataset.resetForm);
+      });
+
+      document.querySelectorAll('[data-page-module]').forEach((button) => {
+        button.onclick = async () => {
+          const moduleName = button.dataset.pageModule;
+          const direction = button.dataset.pageDirection;
+          const current = state.lists[moduleName];
+          current.page = direction === 'prev' ? Math.max(1, current.page - 1) : Math.min(current.totalPages, current.page + 1);
+          await loadList(moduleName);
+        };
+      });
+
+      document.getElementById('teacherForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        await submitForm(
+          'teacherForm',
+          (form) => {
+            const payload = Object.fromEntries(new FormData(form).entries());
+            const id = payload.id;
+            delete payload.id;
+            return window.ScorerApp.api(id ? `/admin/teachers/${id}` : '/admin/teachers', {
+              method: id ? 'PUT' : 'POST',
+              body: JSON.stringify(payload),
+            });
+          },
+          '老师资料已保存，列表已更新',
+          'teachers',
+        );
+      });
+
+      document.getElementById('studentForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        await submitForm(
+          'studentForm',
+          (form) => {
+            const payload = Object.fromEntries(new FormData(form).entries());
+            const id = payload.id;
+            delete payload.id;
+            return window.ScorerApp.api(id ? `/admin/students/${id}` : '/admin/students', {
+              method: id ? 'PUT' : 'POST',
+              body: JSON.stringify(payload),
+            });
+          },
+          '学生资料已保存，列表已更新',
+          'students',
+        );
+      });
+
+      document.getElementById('courseForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        await submitForm(
+          'courseForm',
+          (form) => {
+            const payload = Object.fromEntries(new FormData(form).entries());
+            const id = payload.id;
+            delete payload.id;
+            return window.ScorerApp.api(id ? `/admin/courses/${id}` : '/admin/courses', {
+              method: id ? 'PUT' : 'POST',
+              body: JSON.stringify(payload),
+            });
+          },
+          '课程资料已保存，列表已更新',
+          'courses',
+        );
+      });
+
+      document.getElementById('classForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        await submitForm(
+          'classForm',
+          (form) => {
+            const payload = Object.fromEntries(new FormData(form).entries());
+            const id = payload.id;
+            delete payload.id;
+            return window.ScorerApp.api(id ? `/admin/classes/${id}` : '/admin/classes', {
+              method: id ? 'PUT' : 'POST',
+              body: JSON.stringify({
+                ...payload,
+                teacherId: Number(payload.teacherId),
+                courseId: Number(payload.courseId),
+                studentIds: selectedStudentIds(),
+              }),
+            });
+          },
+          '班级资料已保存，列表已更新',
+          'classes',
+        );
+      });
+
+      document.getElementById('lessonForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        await submitForm(
+          'lessonForm',
+          (form) => {
+            const payload = Object.fromEntries(new FormData(form).entries());
+            const id = payload.id;
+            delete payload.id;
+            if (id) {
+              return window.ScorerApp.api(`/admin/lessons/${id}`, {
+                method: 'PUT',
+                body: JSON.stringify({
+                  title: payload.title,
+                  lessonDate: payload.lessonDate,
+                  periodNo: Number(payload.periodNo),
+                  status: payload.status,
+                }),
+              });
+            }
+            return window.ScorerApp.api(`/admin/classes/${Number(payload.classId)}/lessons`, {
+              method: 'POST',
+              body: JSON.stringify({
+                title: payload.title,
+                lessonDate: payload.lessonDate,
+                periodNo: Number(payload.periodNo),
+              }),
+            });
+          },
+          '课次资料已保存，列表已更新',
+          'lessons',
+        );
+      });
+
+      document.getElementById('logoutButton').onclick = () => {
+        window.ScorerApp.clearSession();
+        window.location.href = './index.html';
+      };
+
+      Promise.all([loadReferenceData(), loadAllLists()])
+        .then(() => {
+          clearForm('teacherForm');
+          clearForm('studentForm');
+          clearForm('courseForm');
+          clearForm('classForm');
+          clearForm('lessonForm');
+        })
+        .catch((error) => {
+          window.ScorerApp.showToast(error.message || '系统管理暂时无法加载');
+        });
+    </script>
+  </body>
+</html>

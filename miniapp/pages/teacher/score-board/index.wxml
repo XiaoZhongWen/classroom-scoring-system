@@ -1,0 +1,25 @@
+<view class="page">
+  <view class="lesson">当前课次：{{lessonTitle}}</view>
+
+  <view class="filter-wrap">
+    <text class="filter-label">排名筛选：</text>
+    <picker mode="selector" range="{{filterOptions}}" range-key="label" bindchange="onFilterChange">
+      <view class="picker">{{currentFilterLabel}}</view>
+    </picker>
+  </view>
+
+  <view class="chart-title">全班排名柱状图</view>
+  <ec-canvas id="rankChart" canvas-id="teacher-rank-chart" echarts="{{ echarts }}" ec="{{ rankEc }}"></ec-canvas>
+
+  <block wx:for="{{students}}" wx:key="id">
+    <view class="card">
+      <view class="name">{{item.name}}（总分：{{item.totalScore}}）</view>
+      <view class="actions">
+        <button size="mini" data-id="{{item.id}}" data-code="active_answer" data-score="10" bindtap="quickAdd">+10 积极回答</button>
+        <button size="mini" data-id="{{item.id}}" data-code="classwork_correct" data-score="20" bindtap="quickAdd">+20 练习正确</button>
+        <button size="mini" data-id="{{item.id}}" data-code="homework_correct" data-score="20" bindtap="quickAdd">+20 作业正确</button>
+        <button size="mini" data-id="{{item.id}}" data-code="homework_completion" data-score="10" bindtap="quickAdd">+10 完成度</button>
+      </view>
+    </view>
+  </block>
+</view>

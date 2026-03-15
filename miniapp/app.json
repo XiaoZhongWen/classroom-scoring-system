@@ -1,0 +1,14 @@
+{
+  "pages": [
+    "pages/teacher/score-board/index",
+    "pages/student/home/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "课堂评分系统",
+    "navigationBarBackgroundColor": "#1976d2",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#f5f7fa"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

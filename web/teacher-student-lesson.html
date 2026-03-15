@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>兮子教育课堂成长系统 | 学生课次画像</title>
+    <link rel="icon" type="image/png" href="./Logo.png" />
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+    <link rel="stylesheet" href="./app.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <nav class="nav">
+        <a class="brand-link" href="./index.html">
+          <img class="brand-mark" src="./Logo.png" alt="兮子教育 Logo" />
+          <div class="brand-copy">
+            <div class="brand-name">兮子教育</div>
+            <div class="brand-tagline">课堂成长系统</div>
+          </div>
+        </a>
+        <div class="nav-links">
+          <a class="nav-link active" href="./teacher.html">教师中心</a>
+          <a class="nav-link" href="./student.html">学生档案</a>
+          <a class="nav-link" href="./admin.html">系统管理</a>
+        </div>
+        <div class="nav-links">
+          <a class="nav-link" id="backToLessonLink" href="./teacher.html">返回课次评分</a>
+          <button class="btn btn-ghost" id="logoutButton" type="button">安全退出</button>
+        </div>
+      </nav>
+
+      <section class="hero">
+        <span class="eyebrow">兮子教育 · 学生课次画像</span>
+        <h2>查看单个学生在本节课中的得分构成与评分记录，帮助老师更准确地进行课堂反馈。</h2>
+        <p id="heroMeta">正在加载学生课次详情...</p>
+      </section>
+
+      <section class="grid grid-3" style="margin-top: 18px;">
+        <article class="panel stat-card">
+          <div class="stat-label">学生</div>
+          <div class="stat-value" id="studentName">-</div>
+          <div class="stat-note" id="studentMeta">正在加载</div>
+        </article>
+        <article class="panel stat-card">
+          <div class="stat-label">班级 / 课程</div>
+          <div class="stat-value" id="className">-</div>
+          <div class="stat-note" id="classMeta">正在加载</div>
+        </article>
+        <article class="panel stat-card">
+          <div class="stat-label">当前课次</div>
+          <div class="stat-value" id="lessonName">-</div>
+          <div class="stat-note" id="lessonMeta">正在加载</div>
+        </article>
+      </section>
+
+      <section class="panel chart-card" style="margin-top: 18px;">
+        <div class="chart-head">
+          <div>
+            <div class="chart-title">本节课得分构成</div>
+            <div class="chart-subtitle">用饼状图展示该学生在这节课中的总分构成。</div>
+          </div>
+        </div>
+        <div class="chart chart-tall" id="breakdownChart"></div>
+      </section>
+
+      <section class="panel panel-pad section-stack" style="margin-top: 18px;">
+        <div>
+          <div class="panel-title">当次课次评分记录</div>
+          <p class="muted">这里只展示这名学生在当前课次的评分记录，不提供撤销操作。</p>
+        </div>
+        <div class="data-list" id="recordList"></div>
+      </section>
+    </main>
+
+    <script src="./app.js"></script>
+    <script>
+      const session = window.ScorerApp.requireAuth('teacher');
+      const params = new URLSearchParams(window.location.search);
+      const classId = Number(params.get('classId'));
+      const lessonId = Number(params.get('lessonId'));
+      const studentId = Number(params.get('studentId'));
+      const chart = echarts.init(document.getElementById('breakdownChart'));
+      const state = {
+        classInfo: null,
+        lesson: null,
+        student: null,
+        records: [],
+        breakdown: [],
+      };
+
+      document.getElementById('heroMeta').textContent = `教师：${session.user.name} · 当前查看学生在本节课的课堂画像`;
+      document.getElementById('backToLessonLink').href = `./teacher-lesson.html?classId=${classId}&lessonId=${lessonId}`;
+
+      function renderHeader() {
+        document.getElementById('studentName').textContent = state.student?.name || '-';
+        document.getElementById('studentMeta').textContent = state.student
+          ? `学号：${state.student.studentNo || state.student.id} · 当前课次总分 ${state.breakdown.reduce((sum, item) => sum + item.value, 0)}`
+          : '未找到学生';
+        document.getElementById('className').textContent = state.classInfo?.name || '-';
+        document.getElementById('classMeta').textContent = state.classInfo
+          ? `${state.classInfo.grade} · ${state.classInfo.courseName} · 授课老师 ${state.classInfo.teacherName}`
+          : '未找到班级';
+        document.getElementById('lessonName').textContent = state.lesson?.title || '-';
+        document.getElementById('lessonMeta').textContent = state.lesson
+          ? `${String(state.lesson.lessonDate).slice(0, 10)} · 第 ${state.lesson.periodNo} 节 · ${state.lesson.status}`
+          : '未找到课次';
+      }
+
+      function renderChart() {
+        const hasData = state.breakdown.length > 0;
+        const totalScore = state.breakdown.reduce((sum, item) => sum + item.value, 0);
+        chart.setOption({
+          animationDuration: 320,
+          tooltip: { trigger: 'item' },
+          graphic: hasData
+            ? [
+                {
+                  type: 'text',
+                  left: 'center',
+                  top: '42%',
+                  style: {
+                    text: `${totalScore}`,
+                    textAlign: 'center',
+                    fill: '#1d140f',
+                    fontSize: 34,
+                    fontWeight: 700,
+                  },
+                },
+                {
+                  type: 'text',
+                  left: 'center',
+                  top: '52%',
+                  style: {
+                    text: '本节课总分',
+                    textAlign: 'center',
+                    fill: '#6f6258',
+                    fontSize: 14,
+                  },
+                },
+              ]
+            : [
+                {
+                  type: 'text',
+                  left: 'center',
+                  top: '47%',
+                  style: {
+                    text: '暂无得分',
+                    textAlign: 'center',
+                    fill: '#6f6258',
+                    fontSize: 18,
+                    fontWeight: 600,
+                  },
+                },
+              ],
+          series: [
+            {
+              type: 'pie',
+              radius: ['38%', '68%'],
+              center: ['50%', '52%'],
+              label: { formatter: '{b}\n{c}分', color: '#6f6258' },
+              itemStyle: {
+                borderColor: '#fffaf4',
+                borderWidth: 3,
+              },
+              data: hasData ? state.breakdown : [{ name: '暂无得分', value: 1, itemStyle: { color: 'rgba(111,98,88,0.18)' } }],
+            },
+          ],
+        });
+      }
+
+      function renderRecords() {
+        const wrap = document.getElementById('recordList');
+        if (!state.records.length) {
+          wrap.innerHTML = '<div class="empty-state">这名学生在当前课次还没有评分记录。</div>';
+          return;
+        }
+
+        wrap.className = 'timeline-records';
+        wrap.innerHTML = state.records
+          .map((item) => `
+            <article class="timeline-record">
+              <div class="data-row-head">
+                <strong>${item.scoreItemName}</strong>
+                <span class="pill">+${item.score}</span>
+              </div>
+              <small>${String(item.createdAt).replace('T', ' ').slice(0, 16)} · ${item.createdBy}</small>
+              <div class="subtle" style="margin-top: 10px;">${item.remark || '无备注'}</div>
+            </article>
+          `)
+          .join('');
+      }
+
+      async function loadData() {
+        const [classes, lessons, studentsResponse, breakdownResponse, records] = await Promise.all([
+          window.ScorerApp.api('/classes'),
+          window.ScorerApp.api(`/classes/${classId}/lessons`),
+          window.ScorerApp.api(`/classes/${classId}/students`),
+          window.ScorerApp.api(`/stats/student/${studentId}/breakdown?lessonId=${lessonId}`),
+          window.ScorerApp.api(`/scores/records?classId=${classId}&lessonId=${lessonId}&studentId=${studentId}&limit=50`),
+        ]);
+
+        state.classInfo = (classes || []).find((item) => item.id === classId) || null;
+        state.lesson = (lessons || []).find((item) => item.id === lessonId) || null;
+        state.student = (studentsResponse.students || []).find((item) => item.id === studentId) || null;
+        state.breakdown = breakdownResponse.items || [];
+        state.records = records || [];
+
+        if (!state.classInfo || !state.lesson || !state.student) {
+          throw new Error('学生、班级或课次不存在');
+        }
+      }
+
+      document.getElementById('logoutButton').onclick = () => {
+        window.ScorerApp.clearSession();
+        window.location.href = './index.html';
+      };
+
+      window.addEventListener('resize', () => chart.resize());
+
+      if (!classId || !lessonId || !studentId) {
+        window.ScorerApp.showToast('缺少学生详情所需的信息');
+      } else {
+        loadData()
+          .then(() => {
+            renderHeader();
+            renderChart();
+            renderRecords();
+          })
+          .catch((error) => {
+            window.ScorerApp.showToast(error.message || '学生课次画像暂时无法加载');
+          });
+      }
+    </script>
+  </body>
+</html>

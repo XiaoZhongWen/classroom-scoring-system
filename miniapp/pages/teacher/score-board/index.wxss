@@ -1,0 +1,11 @@
+.page { padding: 20rpx; background: #f5f7fa; min-height: 100vh; }
+.lesson { font-size: 30rpx; margin-bottom: 16rpx; color: #333; font-weight: 600; }
+.filter-wrap { background: #fff; border-radius: 12rpx; padding: 14rpx 16rpx; margin-bottom: 14rpx; display: flex; align-items: center; }
+.filter-label { color: #666; font-size: 26rpx; }
+.picker { color: #1976d2; font-size: 26rpx; }
+.chart-title { margin: 14rpx 0 10rpx; color: #333; font-size: 28rpx; font-weight: 600; }
+ec-canvas { width: 100%; height: 420rpx; display: block; background: #fff; border-radius: 12rpx; margin-bottom: 16rpx; }
+.card { background: #fff; border-radius: 12rpx; padding: 16rpx; margin-bottom: 16rpx; }
+.name { font-size: 30rpx; margin-bottom: 12rpx; color: #111; }
+.actions { display: flex; flex-wrap: wrap; gap: 8rpx; }
+button { font-size: 24rpx; }

@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>兮子教育课堂成长系统 | 课次详情</title>
+    <link rel="icon" type="image/png" href="./Logo.png" />
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+    <link rel="stylesheet" href="./app.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <nav class="nav">
+        <a class="brand-link" href="./student.html">
+          <img class="brand-mark" src="./Logo.png" alt="兮子教育 Logo" />
+          <div class="brand-copy">
+            <div class="brand-name">兮子教育</div>
+            <div class="brand-tagline">课堂成长系统</div>
+          </div>
+        </a>
+        <div class="nav-links">
+          <span class="pill">学员课次</span>
+          <a class="nav-link" id="backToOverviewLink" href="./student.html">返回成长总览</a>
+          <button class="btn btn-ghost" id="logoutButton" type="button">安全退出</button>
+        </div>
+      </nav>
+
+      <section class="hero">
+        <span class="eyebrow">兮子教育 · 课次详情</span>
+        <h2>聚焦当前这节课，查看班级排名与个人记录，了解这一次课堂表现。</h2>
+        <p class="hero-identity" id="heroMeta">学员信息加载中...</p>
+      </section>
+
+      <section class="grid grid-3" style="margin-top: 18px;">
+        <article class="panel stat-card">
+          <div class="stat-label">班级 / 课程</div>
+          <div class="stat-value" id="className">-</div>
+          <div class="stat-note" id="classMeta">正在加载</div>
+        </article>
+        <article class="panel stat-card">
+          <div class="stat-label">当前课次</div>
+          <div class="stat-value" id="lessonName">-</div>
+          <div class="stat-note" id="lessonMeta">正在加载</div>
+        </article>
+        <article class="panel stat-card">
+          <div class="stat-label">我本节课得分</div>
+          <div class="stat-value" id="lessonScore">0</div>
+          <div class="stat-note">根据本节课记录实时汇总</div>
+        </article>
+      </section>
+
+      <section class="panel chart-card" style="margin-top: 18px;">
+        <div class="chart-head">
+          <div>
+            <div class="chart-title">本次课次评分情况</div>
+            <div class="chart-subtitle">班级排名柱状图，你的柱子会高亮。</div>
+          </div>
+          <button class="btn btn-secondary" id="viewMyDetailButton" type="button">查看我的本节课详情</button>
+        </div>
+        <div class="chart chart-tall" id="lessonRankingChart"></div>
+      </section>
+
+      <section class="panel panel-pad section-stack" style="margin-top: 18px;">
+        <div>
+          <div class="panel-title">当前课次记录</div>
+          <p class="muted">你在当前课次中的评分记录</p>
+        </div>
+        <div class="data-list" id="recordList"></div>
+      </section>
+    </main>
+
+    <script src="./app.js"></script>
+    <script>
+      const session = window.ScorerApp.requireAuth('student', './student-login.html');
+      const params = new URLSearchParams(window.location.search);
+      const classId = Number(params.get('classId'));
+      const lessonId = Number(params.get('lessonId'));
+      const chart = echarts.init(document.getElementById('lessonRankingChart'));
+      const state = {
+        classInfo: null,
+        lesson: null,
+        records: [],
+      };
+
+      document.getElementById('heroMeta').textContent = `学员：${session.user.name}`;
+      document.getElementById('backToOverviewLink').href = './student.html';
+
+      function renderHeader() {
+        document.getElementById('className').textContent = state.classInfo?.name || '-';
+        document.getElementById('classMeta').textContent = state.classInfo
+          ? `${state.classInfo.grade} · ${state.classInfo.courseName} · 任课老师 ${state.classInfo.teacherName}`
+          : '未找到班级';
+        document.getElementById('lessonName').textContent = state.lesson?.title || '-';
+        document.getElementById('lessonMeta').textContent = state.lesson
+          ? `${String(state.lesson.lessonDate).slice(0, 10)} · 第 ${state.lesson.periodNo} 节 · ${state.lesson.status}`
+          : '未找到课次';
+        document.getElementById('lessonScore').textContent = String(
+          state.records.reduce((sum, item) => sum + item.score, 0),
+        );
+      }
+
+      function renderChart(ranking) {
+        chart.setOption({
+          animationDuration: 320,
+          tooltip: { trigger: 'axis' },
+          grid: { left: 36, right: 24, top: 30, bottom: 88, containLabel: true },
+          xAxis: {
+            type: 'category',
+            data: ranking.xAxis || [],
+            axisLabel: { interval: 0, rotate: 24, color: '#6f6258' },
+            axisLine: { lineStyle: { color: 'rgba(64,52,39,0.18)' } },
+          },
+          yAxis: {
+            type: 'value',
+            minInterval: 1,
+            axisLabel: { color: '#6f6258' },
+            splitLine: { lineStyle: { color: 'rgba(64,52,39,0.08)' } },
+          },
+          series: [
+            {
+              type: 'bar',
+              data: (ranking.series || []).map((value, index) => ({
+                value,
+                itemStyle: {
+                  color: (ranking.studentIds || [])[index] === session.user.id ? '#1f7a79' : '#cb5e38',
+                  borderRadius: [12, 12, 0, 0],
+                },
+              })),
+              barWidth: 38,
+            },
+          ],
+        });
+      }
+
+      function renderRecords() {
+        const wrap = document.getElementById('recordList');
+        if (!state.records.length) {
+          wrap.innerHTML = '<div class="empty-state">你在当前课次还没有评分记录。</div>';
+          return;
+        }
+
+        wrap.innerHTML = state.records
+          .map((item) => `
+            <article class="data-row">
+              <div class="data-row-head">
+                <strong>${item.scoreItemName}</strong>
+                <span class="pill">+${item.score}</span>
+              </div>
+              <small>${item.remark || '无备注'} · ${String(item.createdAt).replace('T', ' ').slice(0, 16)} · ${item.createdBy}</small>
+            </article>
+          `)
+          .join('');
+      }
+
+      async function loadData() {
+        const [classes, lessons, ranking, records] = await Promise.all([
+          window.ScorerApp.api('/classes'),
+          window.ScorerApp.api(`/classes/${classId}/lessons`),
+          window.ScorerApp.api(`/stats/lesson/${lessonId}/ranking`),
+          window.ScorerApp.api(`/scores/records?classId=${classId}&lessonId=${lessonId}&studentId=${session.user.id}&limit=50`),
+        ]);
+        state.classInfo = (classes || []).find((item) => item.id === classId) || null;
+        state.lesson = (lessons || []).find((item) => item.id === lessonId) || null;
+        state.records = records || [];
+        if (!state.classInfo || !state.lesson) {
+          throw new Error('班级或课次不存在');
+        }
+        renderHeader();
+        renderChart(ranking);
+        renderRecords();
+      }
+
+      document.getElementById('viewMyDetailButton').onclick = () => {
+        window.location.href = `./student-lesson-detail.html?classId=${classId}&lessonId=${lessonId}`;
+      };
+
+      document.getElementById('logoutButton').onclick = () => {
+        window.ScorerApp.clearSession();
+        window.location.href = './student-login.html';
+      };
+
+      window.addEventListener('resize', () => chart.resize());
+
+      if (!classId || !lessonId) {
+        window.ScorerApp.showToast('缺少课次详情所需的信息');
+      } else {
+        loadData().catch((error) => {
+          window.ScorerApp.showToast(error.message || '课次详情暂时无法加载');
+        });
+      }
+    </script>
+  </body>
+</html>

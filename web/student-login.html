@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>兮子教育课堂成长系统 | 学员登录</title>
+    <link rel="icon" type="image/png" href="./Logo.png" />
+    <link rel="stylesheet" href="./app.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <section class="hero">
+        <div class="brand-lockup">
+          <img class="brand-mark" src="./Logo.png" alt="兮子教育 Logo" />
+          <div class="brand-copy">
+            <div class="brand-name">兮子教育</div>
+            <div class="brand-tagline">课堂成长系统</div>
+          </div>
+        </div>
+        <span class="eyebrow">兮子教育 · 学员入口</span>
+        <h1>让学员和家长更清楚地看到每一节课的表现与成长变化。</h1>
+        <p>
+          从班级总览到单节课记录，再到本节课得分构成，学员与家长都可以沿着同一条清晰路径查看课堂表现。
+        </p>
+      </section>
+
+      <section class="auth-wrap">
+        <article class="panel panel-pad">
+          <div class="toolbar">
+            <div>
+              <div class="panel-title">学员登录</div>
+              <p class="muted">登录后进入学员成长档案，查看班级总分、课次表现和得分构成。</p>
+            </div>
+          </div>
+
+          <form class="auth-form" id="loginForm">
+            <div class="field">
+              <label for="identifier">账号</label>
+              <input class="input" id="identifier" name="identifier" autocomplete="username" />
+            </div>
+            <div class="field">
+              <label for="password">密码</label>
+              <input class="input" id="password" name="password" type="password" autocomplete="current-password" />
+            </div>
+            <div class="toolbar">
+              <button class="btn btn-primary" type="submit" id="submitButton">登录并进入学员档案</button>
+              <button class="btn btn-secondary" type="button" id="demoButton">一键填入账号</button>
+            </div>
+          </form>
+        </article>
+
+        <aside class="panel panel-pad">
+          <div class="panel-title">查看内容</div>
+          <div class="hint-list" style="margin-top: 14px;">
+            <div class="hint">
+              <strong>班级总览</strong>
+              查看自己在当前班级中的累计得分和班级排名变化。
+            </div>
+            <div class="hint">
+              <strong>课次记录</strong>
+              进入具体课次后，可查看本节课的评分记录与班级排名。
+            </div>
+          </div>
+        </aside>
+      </section>
+    </main>
+
+    <script src="./app.js"></script>
+    <script>
+      const loginForm = document.getElementById('loginForm');
+      const identifierInput = document.getElementById('identifier');
+      const passwordInput = document.getElementById('password');
+      const submitButton = document.getElementById('submitButton');
+      const demoButton = document.getElementById('demoButton');
+      const preset = { identifier: 'S1001', password: '123456', path: './student.html' };
+
+      function fillDemo() {
+        identifierInput.value = preset.identifier;
+        passwordInput.value = preset.password;
+      }
+
+      demoButton.addEventListener('click', fillDemo);
+
+      loginForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        submitButton.disabled = true;
+        submitButton.textContent = '正在进入档案...';
+        try {
+          const session = await window.ScorerApp.login(
+            identifierInput.value.trim(),
+            passwordInput.value,
+          );
+          if (session.user.role !== 'student') {
+            throw new Error('当前账号不是学员账号，请从对应入口登录');
+          }
+          window.location.href = preset.path;
+        } catch (error) {
+          window.ScorerApp.showToast(error.message || '暂时无法完成登录，请稍后重试');
+          submitButton.textContent = '登录并进入学员档案';
+          submitButton.disabled = false;
+        }
+      });
+
+      fillDemo();
+    </script>
+  </body>
+</html>
